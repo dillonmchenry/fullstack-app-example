@@ -1,6 +1,8 @@
 // Import the Express framework for building the server
 const express = require('express');
 const bodyParser = require('body-parser');
+const jwt = require("jsonwebtoken");
+const bcrypt = require("bcryptjs");
 
 // Import the CORS package to enable Cross-Origin Resource Sharing
 const cors = require('cors');
@@ -48,6 +50,50 @@ app.use(
 
 // Use the JSON middleware to automatically parse incoming JSON requests
 app.use(express.json());
+
+
+// Mock user database
+const users = [
+  {
+    id: 1,
+    username: "testuser",
+    passwordHash: bcrypt.hashSync("password123", 10), // hashed password
+  },
+];
+
+const JWT_SECRET = "super-secret-key";
+
+// ---------- LOGIN ROUTE ----------
+app.post("/api/login", (req, res) => {
+  const { username, password } = req.body;
+  const user = users.find(u => u.username === username);
+
+  if (!user) return res.status(401).json({ error: "Invalid credentials" });
+
+  const isValid = bcrypt.compareSync(password, user.passwordHash);
+  if (!isValid) return res.status(401).json({ error: "Invalid credentials" });
+
+  // Generate JWT token
+  const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, {
+    expiresIn: "1h",
+  });
+
+  res.json({ token });
+});
+
+// ---------- MIDDLEWARE TO PROTECT ROUTES ----------
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1]; // Bearer <token>
+
+  if (!token) return res.status(401).json({ error: "Missing token" });
+
+  jwt.verify(token, JWT_SECRET, (err, user) => {
+    if (err) return res.status(403).json({ error: "Invalid or expired token" });
+    req.user = user; // store decoded user info
+    next();
+  });
+}
 
 app.get("/api/tasks", (req, res) => {
   res.json(tasks);
