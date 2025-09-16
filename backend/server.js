@@ -1,5 +1,6 @@
 // Import the Express framework for building the server
 const express = require('express');
+const bodyParser = require('body-parser');
 
 // Import the CORS package to enable Cross-Origin Resource Sharing
 const cors = require('cors');
@@ -13,26 +14,75 @@ const PORT = process.env.PORT || 5000;
 // Use the CORS middleware to enable cross-origin requests from any origin
 app.use(cors());
 
-/*
+
 // Optional: Restrict allowed origins and methods for more control
-app.use(cors({
-  origin: 'http://localhost:3000', // Allow requests only from the React app running on localhost:3000
-  methods: ['GET', 'POST'],        // Allow only GET and POST requests
-}));
-*/
+// app.use(cors({
+//   origin: 'http://localhost:3000', // Allow requests only from the React app running on localhost:3000
+//   methods: ['GET', 'POST'],        // Allow only GET and POST requests
+// }));
+
+let tasks = [
+  {
+    "id": 1,
+    "title": "Buy Groceries",
+    "completed": false
+  },
+  {
+    "id": 2,
+    "title": "Clean Kitchen",
+    "completed": false
+  },
+  {
+    "id": 3,
+    "title": "Walk the dog",
+    "completed": false
+  }
+];
+
+app.use(bodyParser.json());
+app.use(
+  bodyParser.urlencoded({
+    extended: true,
+  }),
+);
 
 // Use the JSON middleware to automatically parse incoming JSON requests
 app.use(express.json());
 
-// Define a GET route at /api/project to handle API requests from the frontend
-app.get('/api/project', (req, res) => {
-    // Send a JSON response containing information about the project
-    res.json({
-        studentName: "Smith, John",
-        projectName: "Weather App",
-        projectUrl: "http://10.0.0.1:3000/",
-        projectDescription: "This application provides real-time weather updates for any location worldwide."
-    });
+app.get("/api/tasks", (req, res) => {
+  res.json(tasks);
+});
+
+app.post("/api/tasks", (req, res) => {
+    try {
+      const newTask = {
+        "id": (tasks.length + 1).toString(),
+        "title": `New Task`,
+        "completed": false
+      }
+      tasks.push(newTask);
+      // you can do res.status().json()
+      res.json(tasks);
+    } catch (e) {
+      res.sendStatus(500);
+    }
+});
+
+app.patch("/api/tasks/", (req, res) => {
+  const reqId = Number(req.query.id);
+  let taskFound = false;
+  // use tasks.find instead
+  tasks.forEach((task) => {
+    if (task.id === reqId) {
+      task.completed = !task.completed;
+      taskFound = true;
+      res.json(tasks);
+    }
+  });
+
+  if (!taskFound) {
+    res.sendStatus(404);
+  }
 });
 
 // Start the server and listen on the specified port
